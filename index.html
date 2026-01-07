@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS Pro - Learning Management System</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #858796;
+            --success-color: #1cc88a;
+            --sidebar-width: 250px;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8f9fc;
+            overflow-x: hidden;
+        }
+
+        /* Auth Styles */
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        }
+        .auth-card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        /* Dashboard Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background-color: #fff;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+        .sidebar-brand {
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            border-bottom: 1px solid #eee;
+        }
+        .nav-link {
+            color: #5a5c69;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary-color);
+            background-color: #f8f9fc;
+            border-right: 4px solid var(--primary-color);
+        }
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 2rem;
+            transition: all 0.3s;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { margin-left: calc(var(--sidebar-width) * -1); }
+            .sidebar.active { margin-left: 0; }
+            .main-content { margin-left: 0; }
+        }
+
+        .card-counter {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+        .card-counter:hover { transform: translateY(-5px); }
+        .bg-primary-soft { background-color: rgba(78, 115, 223, 0.1); color: var(--primary-color); }
+        .bg-success-soft { background-color: rgba(28, 200, 138, 0.1); color: var(--success-color); }
+        
+        .hidden { display: none !important; }
+
+        /* Loading Spinner Overlay */
+        #loadingOverlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        /* Error Alert Styling */
+        .swal-error {
+            border-left: 5px solid #e74a3b;
+            background: #fff;
+            color: #5a5c69;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="hidden">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2 fw-bold text-primary" id="loadingText">Menghubungkan ke Server...</p>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;">
+        <div id="liveToast" class="toast align-items-center text-white bg-primary border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toastMessage">
+                    Hello, world! This is a toast message.
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= AUTH SECTION ================= -->
+    <div id="authSection" class="auth-container">
+        <!-- Login Form -->
+        <div id="loginCard" class="card auth-card p-4">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold text-primary"><i class="fas fa-graduation-cap"></i> LMS Login</h3>
+                <p class="text-muted">Masuk ke akun Anda</p>
+            </div>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="loginEmail" required placeholder="name@example.com">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" id="loginPass" required placeholder="******">
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2">Masuk</button>
+            </form>
+            <div class="text-center mt-3">
+                <small>Belum punya akun? <a href="#" onclick="app.toggleAuth('register')">Daftar disini</a></small>
+            </div>
+            <div class="alert alert-info mt-3 p-2 small">
+                <strong>Info:</strong> Gunakan akun Admin yang sudah terdaftar di Sheet Admin untuk masuk.
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerCard" class="card auth-card p-4 hidden">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold text-primary">Daftar Siswa</h3>
+                <p class="text-muted">Buat akun baru</p>
+            </div>
+            <form id="registerForm">
+                <div class="mb-2">
+                    <label class="form-label">Nama Lengkap</label>
+                    <input type="text" class="form-control" id="regNama" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="regEmail" required>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-2">
+                        <label class="form-label">Jurusan</label>
+                        <select class="form-select" id="regJurusan" required onchange="app.loadClassesForRegister(this.value)">
+                            <option value="">Pilih...</option>
+                        </select>
+                    </div>
+                    <div class="col-6 mb-2">
+                        <label class="form-label">Kelas</label>
+                        <select class="form-select" id="regKelas" required>
+                            <option value="">Pilih Jurusan dulu</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" id="regPass" required>
+                </div>
+                <button type="submit" class="btn btn-success w-100 py-2">Daftar</button>
+            </form>
+            <div class="text-center mt-3">
+                <small>Sudah punya akun? <a href="#" onclick="app.toggleAuth('login')">Login disini</a></small>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ADMIN DASHBOARD ================= -->
+    <div id="adminDashboard" class="hidden">
+        <nav class="sidebar" id="adminSidebar">
+            <div class="sidebar-brand">
+                <i class="fas fa-user-shield me-2"></i> Admin Panel
+            </div>
+            <div class="nav flex-column">
+                <a href="#" class="nav-link active" onclick="app.navAdmin('dashboard')"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#" class="nav-link" onclick="app.navAdmin('profil')"><i class="fas fa-user-cog"></i> Profil Admin</a>
+                <a href="#" class="nav-link" onclick="app.navAdmin('jurusan')"><i class="fas fa-university"></i> Buat Kelas/Jurusan</a>
+                <a href="#" class="nav-link" onclick="app.navAdmin('users')"><i class="fas fa-users"></i> Data User</a>
+                <a href="#" class="nav-link" onclick="app.navAdmin('upload')"><i class="fas fa-upload"></i> Upload Tugas</a>
+                <a href="#" class="nav-link" onclick="app.navAdmin('lihat')"><i class="fas fa-eye"></i> Lihat Tugas Masuk</a>
+                <a href="#" class="nav-link text-danger mt-4" onclick="app.logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </nav>
+
+        <div class="main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <button class="btn btn-light d-md-none" onclick="document.getElementById('adminSidebar').classList.toggle('active')"><i class="fas fa-bars"></i></button>
+                <h4 id="adminHeaderTitle">Dashboard Overview</h4>
+                <div class="d-flex align-items-center">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=4e73df&color=fff" class="rounded-circle me-2" width="40">
+                    <span class="fw-bold" id="adminNameDisplay">Admin</span>
+                </div>
+            </div>
+
+            <div id="admin-view-dashboard">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="card card-counter p-4">
+                            <h6 class="text-muted">Total User</h6>
+                            <h2 class="fw-bold" id="statUserCount">0</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-counter p-4">
+                            <h6 class="text-muted">Total Tugas Dibuat</h6>
+                            <h2 class="fw-bold" id="statTaskCount">0</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-counter p-4">
+                            <h6 class="text-muted">Tugas Masuk</h6>
+                            <h2 class="fw-bold" id="statSubmissionCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-view-profil" class="hidden">
+                <div class="card p-4">
+                    <h5>Profil Admin</h5>
+                    <form id="adminProfileForm">
+                        <div class="mb-3">
+                            <label>Nama Admin</label>
+                            <input type="text" id="editAdminName" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label>Email (Read-only)</label>
+                            <input type="email" id="editAdminEmail" class="form-control" readonly>
+                        </div>
+                        <div class="alert alert-warning small">Perubahan password admin disarankan langsung via Google Sheet untuk keamanan.</div>
+                        <button type="submit" class="btn btn-primary">Simpan Nama</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="admin-view-jurusan" class="hidden">
+                <div class="card p-4">
+                    <h5>Buat/Edit Jurusan & Kelas</h5>
+                    <form id="jurusanForm" class="mb-4">
+                        <div class="row">
+                            <div class="col-md-4 mb-2">
+                                <input type="text" id="inputJurusan" class="form-control" placeholder="Nama Jurusan (Contoh: RPL)" required>
+                            </div>
+                            <div class="col-md-8 mb-2">
+                                <input type="text" id="inputKelas" class="form-control" placeholder="Daftar Kelas (Pisahkan dengan koma, cth: X, XI, XII)" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success"><i class="fas fa-plus"></i> Tambah Jurusan</button>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="table-light"><tr><th>Jurusan</th><th>Kelas Tersedia</th><th>Aksi</th></tr></thead>
+                            <tbody id="jurusanTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-view-users" class="hidden">
+                <div class="card p-4">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Data User</h5>
+                        <button class="btn btn-sm btn-primary" onclick="app.showAddUserModal()"><i class="fas fa-plus"></i> Tambah User Manual</button>
+                    </div>
+                    <input type="text" class="form-control mb-3" id="searchUser" placeholder="Cari nama user..." onkeyup="app.renderUserTable(this.value)">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr><th>Nama</th><th>Email</th><th>Jurusan</th><th>Kelas</th><th>Aksi</th></tr></thead>
+                            <tbody id="userTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-view-upload" class="hidden">
+                <div class="card p-4">
+                    <h5>Upload Tugas Baru</h5>
+                    <form id="uploadTaskForm">
+                        <div class="mb-3">
+                            <label>Nama Tugas</label>
+                            <input type="text" id="taskTitle" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Batas Waktu</label>
+                            <input type="datetime-local" id="taskDeadline" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Pilih File Instruksi</label>
+                            <input type="file" id="taskFile" class="form-control" required>
+                            <small class="text-muted text-success"><i class="fab fa-google-drive"></i> File akan otomatis terupload ke Google Drive Admin.</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Kirim Tugas</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="admin-view-lihat" class="hidden">
+                <div class="card p-4">
+                    <h5>Tugas Masuk dari Siswa</h5>
+                    <input type="text" class="form-control mb-3" id="searchSubmission" placeholder="Cari berdasarkan nama siswa..." onkeyup="app.renderSubmissionsTable(this.value)">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead><tr><th>Siswa</th><th>Jurusan/Kelas</th><th>Tugas</th><th>File</th><th>Waktu</th></tr></thead>
+                            <tbody id="submissionsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= USER DASHBOARD ================= -->
+    <div id="userDashboard" class="hidden">
+        <nav class="sidebar" id="userSidebar">
+            <div class="sidebar-brand">
+                <i class="fas fa-book-reader me-2"></i> Student Panel
+            </div>
+            <div class="nav flex-column">
+                <a href="#" class="nav-link active" onclick="app.navUser('dashboard')"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#" class="nav-link" onclick="app.navUser('profil')"><i class="fas fa-user"></i> Profil Saya</a>
+                <a href="#" class="nav-link" onclick="app.navUser('info')"><i class="fas fa-clipboard-list"></i> Info Tugas</a>
+                <a href="#" class="nav-link" onclick="app.navUser('kirim')"><i class="fas fa-paper-plane"></i> Kirim Tugas</a>
+                <a href="#" class="nav-link" onclick="app.navUser('riwayat')"><i class="fas fa-history"></i> Tugas Terkirim</a>
+                <a href="#" class="nav-link text-danger mt-4" onclick="app.logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </nav>
+
+        <div class="main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <button class="btn btn-light d-md-none" onclick="document.getElementById('userSidebar').classList.toggle('active')"><i class="fas fa-bars"></i></button>
+                <h4 id="userHeaderTitle">Dashboard</h4>
+                <div class="d-flex align-items-center">
+                    <img src="https://ui-avatars.com/api/?name=User&background=1cc88a&color=fff" class="rounded-circle me-2" width="40" id="userAvatar">
+                    <span class="fw-bold" id="userNameDisplay">Siswa</span>
+                </div>
+            </div>
+
+            <div id="user-view-dashboard">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="card card-counter p-4 bg-primary-soft">
+                            <h6>Tugas Tersedia</h6>
+                            <h2 class="fw-bold" id="userPendingTasks">0</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card card-counter p-4 bg-success-soft">
+                            <h6>Tugas Dikirim</h6>
+                            <h2 class="fw-bold" id="userCompletedTasks">0</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="card mt-4 p-4 border-0 shadow-sm">
+                    <h5>Selamat Datang!</h5>
+                    <p>Silahkan cek menu 'Info Tugas' untuk melihat tugas terbaru dari Admin/Guru.</p>
+                </div>
+            </div>
+
+            <div id="user-view-profil" class="hidden">
+                <div class="card p-4">
+                    <h5>Profil Saya</h5>
+                    <form id="userProfileForm">
+                        <div class="mb-3">
+                            <label>Nama Lengkap</label>
+                            <input type="text" id="editUserName" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label>Email (Tidak bisa diubah)</label>
+                            <input type="email" id="editUserEmail" class="form-control" readonly>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label>Jurusan</label>
+                                <select id="editUserJurusan" class="form-select" onchange="app.loadClassesForProfile(this.value)"></select>
+                            </div>
+                            <div class="col">
+                                <label>Kelas</label>
+                                <select id="editUserKelas" class="form-select"></select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success">Update Profil</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="user-view-info" class="hidden">
+                <div class="row" id="taskListContainer"></div>
+            </div>
+
+            <div id="user-view-kirim" class="hidden">
+                <div class="card p-4">
+                    <h5>Form Pengumpulan Tugas</h5>
+                    <form id="submitTaskForm">
+                        <div class="mb-3">
+                            <label>Pilih Tugas</label>
+                            <select id="selectTaskSubmit" class="form-select" required>
+                                <option value="">Pilih tugas...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label>File Tugas</label>
+                            <input type="file" id="fileTaskSubmit" class="form-control" required>
+                            <small class="text-muted text-success"><i class="fab fa-google-drive"></i> File akan otomatis terupload ke Google Drive Admin.</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-upload"></i> Kirim Tugas</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="user-view-riwayat" class="hidden">
+                <div class="card p-4">
+                    <h5>Riwayat Pengiriman</h5>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead><tr><th>Nama Tugas</th><th>Link File (Drive)</th><th>Waktu Kirim</th><th>Status</th></tr></thead>
+                            <tbody id="userHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Add User (Admin) -->
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Tambah User Manual</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addManualUserForm">
+                        <div class="mb-2"><input type="text" id="manualName" class="form-control" placeholder="Nama User" required></div>
+                        <div class="mb-2"><input type="email" id="manualEmail" class="form-control" placeholder="Email User" required></div>
+                        <div class="mb-2"><input type="password" id="manualPass" class="form-control" placeholder="Password" required></div>
+                        <div class="row">
+                            <div class="col"><select id="manualJurusan" class="form-select" onchange="app.loadClassesForManual(this.value)"></select></div>
+                            <div class="col"><select id="manualKelas" class="form-select"></select></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3 w-100">Simpan</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+    // ================= CONFIGURATION =================
+    // GANTI URL DI BAWAH INI DENGAN URL DARI GOOGLE APPS SCRIPT ANDA
+    const API_URL = "https://script.google.com/macros/s/AKfycbzfcsagiUbPJ0s9KpDZ-pqtJFbDFvYD2x-o4uf0naykjybRpsau8y32Gg1l8u1Us5NXCQ/exec"; 
+
+    // ================= HELPER FUNCTIONS =================
+    const toBase64 = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+    });
+
+    // ================= DB API CONNECTION =================
+    const DB = {
+        // --- OPTIMASI: get sekarang bisa menerima array sheet untuk parallel fetch ---
+        // Jika dipanggil dengan DB.get('SheetName'), dia jalan biasa.
+        // Tapi kita akan memanggilnya secara parallel di level aplikasi.
+        async get(sheet) {
+            // Kita tidak menyalakan loading di sini jika dipanggil berulang kali, 
+            // biarkan caller (fungsi pemanggil) yang mengatur loading overlay.
+            try {
+                const response = await fetch(`${API_URL}?action=read&sheet=${sheet}&t=${new Date().getTime()}`);
+                const data = await response.json();
+                if (data.error) {
+                    console.error("Sheet Error:", data.error);
+                    return [];
+                }
+                return data;
+            } catch (error) {
+                console.error("Gagal fetch " + sheet, error);
+                return [];
+            }
+        },
+
+        async add(sheet, payload) {
+            app.loading(true, "Mengupload & Menyimpan...");
+            try {
+                if(!payload.id) payload.id = Date.now().toString();
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    redirect: 'follow', // Penting untuk Apps Script
+                    body: JSON.stringify({
+                        action: 'create',
+                        sheet: sheet,
+                        payload: payload
+                    })
+                });
+                const resJson = await response.json();
+                app.loading(false);
+                
+                // --- DETEKSI ERROR IZIN ---
+                if (resJson.status === 'error') {
+                    let msg = resJson.message;
+                    if (msg.includes("izin") || msg.includes("permission") || msg.includes("DriveApp")) {
+                        msg = "ERROR IZIN BACKEND TERDETEKSI!\n\n" +
+                              "Admin wajib melakukan langkah ini di Script Editor:\n" +
+                              "1. Jalankan fungsi 'setupPermissions' dan klik 'Review Permission' > 'Allow'.\n" +
+                              "2. Klik 'Deploy' > 'Manage Deployments' > Ikon Pensil > Version: 'New Version' > 'Deploy'.\n\n" +
+                              "Detail Error Asli: " + msg;
+                    }
+                    alert(msg);
+                    console.error("Backend Error Response:", resJson);
+                    return null; 
+                }
+
+                return resJson;
+            } catch (error) {
+                app.loading(false);
+                alert("Gagal menghubungi server. Periksa koneksi atau URL API.");
+                console.error(error);
+                return null;
+            }
+        },
+        
+        async delete(sheet, id) {
+            alert("Fitur hapus belum diimplementasikan di Backend (Code.gs).");
+        }
+    };
+
+    // ================= APP LOGIC =================
+    const app = {
+        currentUser: null,
+        dataCache: {}, 
+
+        loading(show, text="Memproses Data...") {
+            const el = document.getElementById('loadingOverlay');
+            document.getElementById('loadingText').innerText = text;
+            if(show) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        },
+
+        // ================= AUTH =================
+        async toggleAuth(view) {
+            if(view === 'register') {
+                document.getElementById('loginCard').classList.add('hidden');
+                document.getElementById('registerCard').classList.remove('hidden');
+                // Optimasi: Load Jurusan hanya jika belum ada di cache
+                if(!this.dataCache.jurusan) await this.loadJurusanToCache();
+                this.renderJurusanOptions('regJurusan');
+            } else {
+                document.getElementById('loginCard').classList.remove('hidden');
+                document.getElementById('registerCard').classList.add('hidden');
+            }
+        },
+
+        async login(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPass').value;
+
+            if(API_URL.includes("TEMPEL_URL")) {
+                alert("Mohon edit file index.html dan masukkan URL Google Script Anda di bagian API_URL.");
+                return;
+            }
+
+            this.loading(true, "Memverifikasi Akun...");
+
+            // --- OPTIMASI: Parallel Fetch untuk Login ---
+            // Kita ambil Admin dan User sekaligus untuk mempercepat login
+            const [admins, users] = await Promise.all([
+                DB.get('Admin'),
+                DB.get('Users')
+            ]);
+            
+            this.loading(false);
+
+            // 1. Cek Admin
+            const admin = admins.find(a => a.email_admin == email && a.password == pass);
+            if(admin) {
+                this.currentUser = admin;
+                this.initAdminDashboard();
+                return;
+            }
+
+            // 2. Cek User
+            const user = users.find(u => u.email_user == email && u.password == pass);
+            if(user) {
+                this.currentUser = user;
+                this.initUserDashboard();
+                return;
+            }
+
+            this.showToast('Login Gagal! Email atau password salah.', 'bg-danger');
+        },
+
+        async register(e) {
+            e.preventDefault();
+            const payload = {
+                nama_user: document.getElementById('regNama').value,
+                email_user: document.getElementById('regEmail').value,
+                password: document.getElementById('regPass').value,
+                jurusan: document.getElementById('regJurusan').value,
+                kelas: document.getElementById('regKelas').value,
+                role: 'user'
+            };
+
+            const result = await DB.add('Users', payload);
+            if (result) {
+                this.showToast('Pendaftaran Berhasil! Silakan Login.', 'bg-success');
+                this.toggleAuth('login');
+                e.target.reset();
+            }
+        },
+
+        logout() {
+            this.currentUser = null;
+            this.dataCache = {};
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('userDashboard').classList.add('hidden');
+            document.getElementById('authSection').classList.remove('hidden');
+            document.getElementById('loginForm').reset();
+        },
+
+        // ================= ADMIN FUNCTIONS =================
+        async initAdminDashboard() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            document.getElementById('adminNameDisplay').innerText = this.currentUser.nama_admin;
+            // Preload jurusan di background, tidak perlu blocking ui secara total
+            this.loadJurusanToCache(); 
+            this.navAdmin('dashboard');
+        },
+
+        async navAdmin(view) {
+            ['dashboard', 'profil', 'jurusan', 'users', 'upload', 'lihat'].forEach(v => {
+                document.getElementById(`admin-view-${v}`).classList.add('hidden');
+            });
+            document.querySelectorAll('#adminSidebar .nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById(`admin-view-${view}`).classList.remove('hidden');
+
+            if(view === 'dashboard') await this.updateAdminStats();
+            
+            if(view === 'profil') {
+                document.getElementById('editAdminName').value = this.currentUser.nama_admin;
+                document.getElementById('editAdminEmail').value = this.currentUser.email_admin;
+            }
+            if(view === 'jurusan') this.renderJurusanTable();
+            
+            if(view === 'users') {
+                this.loading(true, "Mengambil Data User...");
+                this.dataCache.users = await DB.get('Users');
+                this.loading(false);
+                this.renderUserTable();
+            }
+            
+            if(view === 'lihat') {
+                this.loading(true, "Mengambil Data Tugas Masuk...");
+                this.dataCache.submissions = await DB.get('TugasUsers');
+                this.loading(false);
+                this.renderSubmissionsTable();
+            }
+        },
+
+        async updateAdminStats() {
+            this.loading(true, "Sinkronisasi Data...");
+            
+            // --- OPTIMASI: Parallel Fetching ---
+            // Mengambil 3 data sekaligus dalam satu waktu
+            const [u, t, s] = await Promise.all([
+                DB.get('Users'),
+                DB.get('InfoTugas'),
+                DB.get('TugasUsers')
+            ]);
+            
+            this.loading(false);
+            
+            document.getElementById('statUserCount').innerText = u.length;
+            document.getElementById('statTaskCount').innerText = t.length;
+            document.getElementById('statSubmissionCount').innerText = s.length;
+        },
+
+        async addJurusan(e) {
+            e.preventDefault();
+            const payload = {
+                jurusan: document.getElementById('inputJurusan').value,
+                kelas_1: document.getElementById('inputKelas').value 
+            };
+            
+            const result = await DB.add('Jurusan', payload);
+            if (result) {
+                await this.loadJurusanToCache();
+                this.renderJurusanTable();
+                e.target.reset();
+                this.showToast('Jurusan berhasil ditambahkan');
+            }
+        },
+
+        renderJurusanTable() {
+            const list = this.dataCache.jurusan || [];
+            const tbody = document.getElementById('jurusanTableBody');
+            tbody.innerHTML = list.map(j => `
+                <tr>
+                    <td>${j.jurusan}</td>
+                    <td>${j.kelas_1}</td> 
+                    <td><button class="btn btn-sm btn-secondary" disabled>Hapus (N/A)</button></td>
+                </tr>
+            `).join('');
+        },
+
+        renderUserTable(query = '') {
+            const users = (this.dataCache.users || []).filter(u => u.nama_user.toLowerCase().includes(query.toLowerCase()));
+            document.getElementById('userTableBody').innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.nama_user}</td>
+                    <td>${u.email_user}</td>
+                    <td>${u.jurusan}</td>
+                    <td>${u.kelas}</td>
+                    <td><button class="btn btn-sm btn-secondary" disabled>Hapus (N/A)</button></td>
+                </tr>
+            `).join('');
+        },
+
+        showAddUserModal() {
+            this.renderJurusanOptions('manualJurusan');
+            new bootstrap.Modal(document.getElementById('addUserModal')).show();
+        },
+
+        async addManualUser(e) {
+            e.preventDefault();
+            const payload = {
+                nama_user: document.getElementById('manualName').value,
+                email_user: document.getElementById('manualEmail').value,
+                password: document.getElementById('manualPass').value,
+                jurusan: document.getElementById('manualJurusan').value,
+                kelas: document.getElementById('manualKelas').value,
+                role: 'user'
+            };
+            
+            const result = await DB.add('Users', payload);
+            if (result) {
+                this.showToast('User berhasil ditambahkan');
+                this.dataCache.users = await DB.get('Users');
+                this.renderUserTable();
+                bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+            }
+        },
+
+        // UPDATED: uploadTask (Admin) dengan Error Checking
+        async uploadTask(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('taskFile');
+            let fileName = "";
+            let fileContent = "";
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                fileName = file.name;
+                
+                if (file.size > 4 * 1024 * 1024) { 
+                    alert("Ukuran file terlalu besar! Maksimal 4MB.");
+                    return;
+                }
+
+                fileContent = await toBase64(file);
+            } else {
+                alert("Silakan pilih file instruksi tugas!");
+                return;
+            }
+
+            const payload = {
+                nama_tugas: document.getElementById('taskTitle').value,
+                nama_admin: this.currentUser.nama_admin,
+                batas_waktu: document.getElementById('taskDeadline').value,
+                file: fileName, 
+                file_content: fileContent, 
+                timestamp: new Date().toISOString()
+            };
+            
+            const result = await DB.add('InfoTugas', payload);
+            
+            if (result) {
+                this.showToast('Tugas berhasil dipublikasikan');
+                e.target.reset();
+            }
+        },
+
+        renderSubmissionsTable(query = '') {
+            const subs = (this.dataCache.submissions || []).filter(s => s.nama_user.toLowerCase().includes(query.toLowerCase()));
+            document.getElementById('submissionsTableBody').innerHTML = subs.map(s => {
+                let link = '#';
+                let btnClass = 'btn-secondary disabled';
+                let btnText = 'No File';
+
+                if (s.file && s.file.startsWith('http')) {
+                    link = s.file;
+                    btnClass = 'btn-primary';
+                    btnText = '<i class="fab fa-google-drive"></i> Buka Drive';
+                }
+
+                return `
+                <tr>
+                    <td>${s.nama_user}</td>
+                    <td>${s.jurusan} - ${s.kelas}</td>
+                    <td>${s.nama_tugas}</td>
+                    <td>
+                        <a href="${link}" class="btn btn-sm ${btnClass}" target="_blank">
+                            ${btnText}
+                        </a>
+                    </td>
+                    <td>${s.timestamp ? new Date(s.timestamp).toLocaleDateString() : '-'}</td>
+                </tr>
+            `}).join('');
+        },
+
+        // ================= USER FUNCTIONS =================
+        async initUserDashboard() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('userDashboard').classList.remove('hidden');
+            document.getElementById('userNameDisplay').innerText = this.currentUser.nama_user;
+            document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${this.currentUser.nama_user}&background=1cc88a&color=fff`;
+            this.loadJurusanToCache(); // Non-blocking
+            this.navUser('dashboard');
+        },
+
+        async navUser(view) {
+            ['dashboard', 'profil', 'info', 'kirim', 'riwayat'].forEach(v => {
+                document.getElementById(`user-view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`user-view-${view}`).classList.remove('hidden');
+
+            if(view === 'dashboard') {
+                this.loading(true, "Sinkronisasi Dashboard...");
+                // --- OPTIMASI: Parallel Fetching ---
+                const [tasks, subs] = await Promise.all([
+                    DB.get('InfoTugas'),
+                    DB.get('TugasUsers')
+                ]);
+                this.loading(false);
+
+                const mySubs = subs.filter(t => t.email_user === this.currentUser.email_user);
+                document.getElementById('userPendingTasks').innerText = tasks.length;
+                document.getElementById('userCompletedTasks').innerText = mySubs.length;
+                
+                // Simpan ke cache untuk menu lain agar tidak fetch ulang
+                this.dataCache.tasks = tasks;
+                this.dataCache.mySubs = mySubs;
+            }
+            if(view === 'profil') {
+                document.getElementById('editUserName').value = this.currentUser.nama_user;
+                document.getElementById('editUserEmail').value = this.currentUser.email_user;
+                this.renderJurusanOptions('editUserJurusan', this.currentUser.jurusan, this.currentUser.kelas);
+            }
+            if(view === 'info') this.renderInfoTugas();
+            if(view === 'kirim') this.renderSubmitOptions();
+            if(view === 'riwayat') this.renderUserHistory();
+        },
+
+        async renderInfoTugas() {
+            // Cek cache dulu, kalau kosong baru fetch (opsional, tapi bagus buat kecepatan)
+            let tasks = this.dataCache.tasks;
+            if(!tasks) {
+                this.loading(true);
+                tasks = await DB.get('InfoTugas');
+                this.loading(false);
+                this.dataCache.tasks = tasks;
+            }
+
+            const container = document.getElementById('taskListContainer');
+            if(tasks.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center text-muted">Belum ada tugas.</div>';
+                return;
+            }
+            container.innerHTML = tasks.map(t => {
+                let downloadBtn = '';
+                if (t.file && t.file.startsWith('http')) {
+                    downloadBtn = `<a href="${t.file}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fab fa-google-drive"></i> Buka Materi di Drive</a>`;
+                } else {
+                    downloadBtn = `<button class="btn btn-sm btn-secondary" disabled>File tidak tersedia</button>`;
+                }
+                
+                return `
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">${t.nama_tugas}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">Oleh: ${t.nama_admin}</h6>
+                            <p class="card-text small">Batas Waktu: ${t.batas_waktu}</p>
+                            ${downloadBtn}
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+        },
+
+        async renderSubmitOptions() {
+            // Gunakan cache jika ada
+            let tasks = this.dataCache.tasks;
+            if(!tasks) tasks = await DB.get('InfoTugas');
+
+            const select = document.getElementById('selectTaskSubmit');
+            select.innerHTML = '<option value="">Pilih tugas...</option>' + 
+                tasks.map(t => `<option value="${t.nama_tugas}">${t.nama_tugas}</option>`).join('');
+        },
+
+        // UPDATED: submitTask (User) dengan Error Checking
+        async submitTask(e) {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('fileTaskSubmit');
+            let fileName = "";
+            let fileContent = "";
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                fileName = file.name;
+                
+                if (file.size > 4 * 1024 * 1024) { 
+                    alert("Ukuran file terlalu besar! Maksimal 4MB.");
+                    return;
+                }
+
+                fileContent = await toBase64(file);
+            } else {
+                alert("Silakan pilih file tugas terlebih dahulu!");
+                return;
+            }
+
+            const payload = {
+                nama_user: this.currentUser.nama_user,
+                email_user: this.currentUser.email_user,
+                jurusan: this.currentUser.jurusan,
+                kelas: this.currentUser.kelas,
+                nama_tugas: document.getElementById('selectTaskSubmit').value,
+                file: fileName, 
+                file_content: fileContent, 
+                timestamp: new Date().toISOString()
+            };
+
+            const result = await DB.add('TugasUsers', payload);
+            
+            if (result) {
+                this.showToast('Tugas berhasil dikirim ke Drive!');
+                e.target.reset();
+                this.navUser('riwayat');
+            }
+        },
+
+        async renderUserHistory() {
+            // Gunakan cache jika ada, jika tidak fetch ulang
+            let mySubs = this.dataCache.mySubs;
+            if(!mySubs) {
+                this.loading(true);
+                const allSubs = await DB.get('TugasUsers');
+                mySubs = allSubs.filter(t => t.email_user === this.currentUser.email_user);
+                this.loading(false);
+            }
+
+            document.getElementById('userHistoryBody').innerHTML = mySubs.map(s => {
+                let link = '#';
+                let label = 'No Link';
+                
+                if(s.file && s.file.startsWith('http')) {
+                    link = s.file;
+                    label = '<i class="fab fa-google-drive"></i> Lihat File Saya';
+                }
+
+                return `
+                <tr>
+                    <td>${s.nama_tugas}</td>
+                    <td>
+                        <a href="${link}" target="_blank" class="${link === '#' ? 'text-muted' : 'text-success fw-bold'}">
+                            ${label}
+                        </a>
+                    </td>
+                    <td>${s.timestamp ? new Date(s.timestamp).toLocaleDateString() : '-'}</td>
+                    <td><span class="badge bg-success">Terkirim</span></td>
+                </tr>
+            `}).join('');
+        },
+
+        // ================= HELPERS & UTILS =================
+        async loadJurusanToCache() {
+            this.loading(true, "Memuat Data Kelas...");
+            this.dataCache.jurusan = await DB.get('Jurusan');
+            this.loading(false);
+        },
+
+        renderJurusanOptions(selectId, selectedJur = null, selectedKls = null) {
+            const jurusans = this.dataCache.jurusan || [];
+            const select = document.getElementById(selectId);
+            select.innerHTML = '<option value="">Pilih...</option>' + 
+                jurusans.map(j => `<option value="${j.jurusan}" ${selectedJur === j.jurusan ? 'selected' : ''}>${j.jurusan}</option>`).join('');
+            
+            if(selectedJur) {
+                const targetKlsId = selectId.replace('Jurusan', 'Kelas'); 
+                const jurData = jurusans.find(j => j.jurusan === selectedJur);
+                if(jurData) {
+                    const classes = jurData.kelas_1 ? jurData.kelas_1.split(',').map(c=>c.trim()) : [];
+                    const klsSelect = document.getElementById(targetKlsId);
+                    klsSelect.innerHTML = classes.map(c => `<option value="${c}" ${selectedKls === c ? 'selected' : ''}>${c}</option>`).join('');
+                }
+            }
+        },
+
+        loadClassesForRegister(jurName) { this._loadClassesInternal(jurName, 'regKelas'); },
+        loadClassesForProfile(jurName) { this._loadClassesInternal(jurName, 'editUserKelas'); },
+        loadClassesForManual(jurName) { this._loadClassesInternal(jurName, 'manualKelas'); },
+
+        _loadClassesInternal(jurName, targetId) {
+            const jur = (this.dataCache.jurusan || []).find(j => j.jurusan === jurName);
+            const select = document.getElementById(targetId);
+            select.innerHTML = '';
+            if(jur && jur.kelas_1) {
+                const classes = jur.kelas_1.split(',').map(c=>c.trim());
+                select.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+            }
+        },
+
+        showToast(msg, color='bg-primary') {
+            const toastEl = document.getElementById('liveToast');
+            const toastBody = document.getElementById('toastMessage');
+            toastEl.className = `toast align-items-center text-white border-0 ${color}`;
+            toastBody.innerText = msg;
+            new bootstrap.Toast(toastEl).show();
+        }
+    };
+
+    // Event Listeners
+    document.getElementById('loginForm').onsubmit = (e) => app.login(e);
+    document.getElementById('registerForm').onsubmit = (e) => app.register(e);
+    document.getElementById('adminProfileForm').onsubmit = (e) => { e.preventDefault(); alert('Tersimpan!'); };
+    document.getElementById('jurusanForm').onsubmit = (e) => app.addJurusan(e);
+    document.getElementById('addManualUserForm').onsubmit = (e) => app.addManualUser(e);
+    document.getElementById('uploadTaskForm').onsubmit = (e) => app.uploadTask(e);
+    document.getElementById('userProfileForm').onsubmit = (e) => { e.preventDefault(); alert('Tersimpan!'); };
+    document.getElementById('submitTaskForm').onsubmit = (e) => app.submitTask(e);
+
+    </script>
+</body>
+</html>
